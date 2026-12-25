@@ -406,6 +406,7 @@
     function ensureLoop() {
       if (!rafRunning) {
         rafRunning = true;
+        lastBtnNow = performance.now();
         requestAnimationFrame(tick);
       }
     }
@@ -615,6 +616,7 @@
       }
       if (!rafRunning) {
         rafRunning = true;
+        lastTrailNow = performance.now();
         requestAnimationFrame(tick);
       }
     });
@@ -895,6 +897,7 @@
     function ensureLoop() {
       if (!rafRunning) {
         rafRunning = true;
+        lastShatterNow = performance.now();
         requestAnimationFrame(tick);
       }
     }
