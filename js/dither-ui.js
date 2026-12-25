@@ -1366,102 +1366,57 @@
     var cvs = document.getElementById('eye-live-canvas');
     if (!cvs) return;
     var fallback = cvs.parentElement.querySelector('.eye-fallback-img');
-    var sz = 280;
+    var sz = 512;
     cvs.width = sz;
     cvs.height = sz;
     var ctx = cvs.getContext('2d');
     ctx.imageSmoothingEnabled = false;
 
-    var img = new Image();
-    img.onload = function () {
-      var off = document.createElement('canvas');
-      off.width = sz;
-      off.height = sz;
-      var octx = off.getContext('2d');
-      octx.imageSmoothingEnabled = false;
-      octx.clearRect(0, 0, sz, sz);
-      octx.drawImage(img, 0, 0, sz, sz);
-      var srcData = octx.getImageData(0, 0, sz, sz).data;
+    // Real Nano Banana 3 high-precision 1-bit Bayer 8x8 blink keyframes (ZERO vertical squashing!)
+    var urls = [
+      'assets/eye_frame_0.png', // wide open (extra crisp dithering)
+      'assets/eye_frame_1.png', // original open eye (extra crisp dithering)
+      'assets/eye_frame_2.png', // real lowered upper eyelid (half-blink)
+      'assets/eye_frame_3.png'  // closed arched upper eyelid
+    ];
+    var imgs = [];
+    var loaded = 0;
 
-      // Pre-render exact 4 stepped blink frames preserving the ORIGINAL eye design intact + extra Bayer 8x8 dithering!
-      // Frame openness: 1.0 (open), 0.58 (half-blink), 0.24 (nearly shut), 0.09 (closed slit)
-      var openLevels = [1.0, 0.58, 0.24, 0.09];
-      var frames = openLevels.map(function (open) {
-        var fc = document.createElement('canvas');
-        fc.width = sz;
-        fc.height = sz;
-        var fctx = fc.getContext('2d');
-        var out = fctx.createImageData(sz, sz);
-        var dst = out.data;
-        var halfY = sz * 0.50;
-
-        for (var y = 0; y < sz; y++) {
-          var ny = (y - halfY) / (sz * 0.5);
-          // Stepped vertical squash around eye centerline keeps exact original lashes, iris & contours intact!
-          var sy = Math.round(halfY + (y - halfY) / open);
-          if (sy < 0 || sy >= sz) continue;
-          var rowB = y & 7;
-
-          for (var x = 0; x < sz; x++) {
-            var nx = (x / sz) * 2 - 1;
-            var sIdx = (sy * sz + x) * 4;
-            var sA = srcData[sIdx + 3];
-            if (sA === 0) continue;
-
-            var bVal = (BAYER8[rowB][x & 7] + 0.5) / 64;
-            var isWhite = srcData[sIdx] > 128;
-
-            // Subtle extra Bayer 8x8 dithering along outer edge & eyelid crease (preserving crisp original eye!)
-            var radial = Math.sqrt(nx * nx + ny * ny * 1.6);
-            var keep = true;
-            if (radial > 0.72 && (bVal > 0.72)) keep = false;
-            if (isWhite && radial > 0.55 && bVal > 0.84) isWhite = false;
-            // Subtle crisp dithering grain on blink mid-frames
-            if (open < 1.0 && bVal > 0.82 && Math.abs(ny) < 0.28) isWhite = false;
-            // Crisp dark eyelid slit line when almost closed
-            if (open <= 0.12 && Math.abs(ny) < 0.025 && Math.abs(nx) < 0.56) isWhite = true;
-
-            if (!keep) continue;
-            var dIdx = (y * sz + x) * 4;
-            if (isWhite) {
-              dst[dIdx] = 255; dst[dIdx + 1] = 255; dst[dIdx + 2] = 255; dst[dIdx + 3] = 255;
-            } else {
-              dst[dIdx] = 0; dst[dIdx + 1] = 0; dst[dIdx + 2] = 0; dst[dIdx + 3] = 255;
-            }
-          }
-        }
-        fctx.putImageData(out, 0, 0);
-        return fc;
-      });
-
+    function startLoop() {
       if (fallback) fallback.style.opacity = '0';
-
-      // Hand-animated low-frame-count stop-motion blink sequence:
-      // holds wide open calmly, then blinks in discrete stepped frames [0 -> 1 -> 2 -> 3 -> 2 -> 1 -> 0]
+      // Crisp, expressive low-framerate anime/stop-motion blink rhythm
       var seq = [
-        { f: 0, ms: 2600 },
-        { f: 1, ms: 130 },
-        { f: 2, ms: 110 },
+        { f: 1, ms: 2600 },
+        { f: 0, ms: 160 },
+        { f: 2, ms: 140 },
+        { f: 3, ms: 190 },
+        { f: 2, ms: 140 },
+        { f: 1, ms: 1800 },
+        { f: 2, ms: 130 },
         { f: 3, ms: 160 },
-        { f: 2, ms: 110 },
-        { f: 1, ms: 130 },
-        { f: 0, ms: 1400 },
-        { f: 1, ms: 130 },
-        { f: 3, ms: 150 },
-        { f: 1, ms: 130 }
+        { f: 2, ms: 130 },
+        { f: 1, ms: 900 }
       ];
-      var stepIdx = 0;
-
-      function playNext() {
-        var step = seq[stepIdx];
+      var idx = 0;
+      function step() {
+        var cur = seq[idx];
         ctx.clearRect(0, 0, sz, sz);
-        ctx.drawImage(frames[step.f], 0, 0);
-        stepIdx = (stepIdx + 1) % seq.length;
-        setTimeout(playNext, step.ms);
+        ctx.drawImage(imgs[cur.f], 0, 0, sz, sz);
+        idx = (idx + 1) % seq.length;
+        setTimeout(step, cur.ms);
       }
-      playNext();
-    };
-    img.src = 'assets/sculpture_eye.png';
+      step();
+    }
+
+    urls.forEach(function (url, i) {
+      var im = new Image();
+      im.onload = function () {
+        imgs[i] = im;
+        loaded++;
+        if (loaded === urls.length) startLoop();
+      };
+      im.src = url;
+    });
   }
 
   initMonochromeRain();
