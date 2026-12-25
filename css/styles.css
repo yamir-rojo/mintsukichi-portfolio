@@ -485,7 +485,7 @@ body.mode-bitmap .sculpture-img {
 }
 
 .sculpture-img:hover {
-  filter: invert(1);
+  filter: contrast(210%) brightness(1.22);
 }
 
 .chapter-index {
