@@ -649,7 +649,7 @@ body.mode-bitmap .sculpture-img {
 
 @keyframes cv-glyph-pulse {
   0%, 100% { opacity: 1; transform: rotate(0deg); }
-  50% { opacity: 0.38; transform: rotate(45deg); }
+  50% { opacity: 0.62; transform: rotate(45deg); }
 }
 
 .cv-spaced {
