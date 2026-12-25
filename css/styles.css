@@ -59,6 +59,17 @@ body {
   display: block;
 }
 
+#koi-webgl {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 2;
+  pointer-events: none;
+  display: block;
+  image-rendering: crisp-edges;
+}
+
 #cursor-dither-layer,
 #pixel-dissolve-layer {
   position: fixed;
@@ -195,6 +206,11 @@ body {
   -webkit-font-smoothing: none;
   font-smooth: never;
   text-rendering: optimizeSpeed;
+  text-shadow:
+    -2px 0 0 #000000,
+    2px 0 0 #000000,
+    0 -2px 0 #000000,
+    0 2px 0 #000000;
 }
 
 .gif-label {
@@ -228,7 +244,7 @@ body {
 
 .void-composition {
   position: relative;
-  z-index: 10;
+  z-index: 15;
   width: 100%;
 }
 
