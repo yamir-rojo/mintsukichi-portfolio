@@ -486,39 +486,44 @@
     wakeLife[idx] = 1.0;
   }
 
-  // ---- Koi Agent Factory (5 desktop / 3 mobile -> strictly 3–6 simultaneously!) ----
-  var KOI_COUNT = isMobile ? 3 : 5;
+  // ---- Koi Agent Factory (8 desktop / 5 mobile for a lively pond) ----
+  var KOI_COUNT = isMobile ? 5 : 8;
   var kois = [];
   var sharedPecGeo = createFinGeometry(1.0, 0.72, 0.28, 7);
   var sharedPelGeo = createFinGeometry(0.58, 0.42, 0.20, 5);
 
   function resetKoi(koi, initialSpawn) {
-    var edge = Math.floor(Math.random() * 4);
-    var pad = koi.length * 0.9;
+    var pad = koi.length * 1.15;
     if (initialSpawn) {
-      koi.x = vw * (0.14 + Math.random() * 0.72);
-      koi.y = vh * (0.14 + Math.random() * 0.72);
-      koi.angle = Math.random() * Math.PI * 2;
-    } else if (edge === 0) {
-      koi.x = -pad;
-      koi.y = vh * (0.18 + Math.random() * 0.64);
-      koi.angle = (Math.random() - 0.5) * 0.9;
-    } else if (edge === 1) {
-      koi.x = vw + pad;
-      koi.y = vh * (0.18 + Math.random() * 0.64);
-      koi.angle = Math.PI + (Math.random() - 0.5) * 0.9;
-    } else if (edge === 2) {
-      koi.x = vw * (0.18 + Math.random() * 0.64);
-      koi.y = -pad;
-      koi.angle = Math.PI * 0.5 + (Math.random() - 0.5) * 0.9;
+      koi.x = vw * (0.08 + Math.random() * 0.84);
+      koi.y = vh * (0.08 + Math.random() * 0.84);
+      var aimX = vw * (0.28 + Math.random() * 0.44);
+      var aimY = vh * (0.22 + Math.random() * 0.56);
+      koi.angle = Math.atan2(aimY - koi.y, aimX - koi.x) + (Math.random() - 0.5) * 0.8;
     } else {
-      koi.x = vw * (0.18 + Math.random() * 0.64);
-      koi.y = vh + pad;
-      koi.angle = -Math.PI * 0.5 + (Math.random() - 0.5) * 0.9;
+      var edge = Math.floor(Math.random() * 4);
+      if (edge === 0) {
+        koi.x = -pad;
+        koi.y = vh * (0.12 + Math.random() * 0.76);
+      } else if (edge === 1) {
+        koi.x = vw + pad;
+        koi.y = vh * (0.12 + Math.random() * 0.76);
+      } else if (edge === 2) {
+        koi.x = vw * (0.12 + Math.random() * 0.76);
+        koi.y = -pad;
+      } else {
+        koi.x = vw * (0.12 + Math.random() * 0.76);
+        koi.y = vh + pad;
+      }
+      // Aim directly toward a random point in the center region so koi cruise through the middle
+      var targetX = vw * (0.26 + Math.random() * 0.48);
+      var targetY = vh * (0.22 + Math.random() * 0.56);
+      koi.angle = Math.atan2(targetY - koi.y, targetX - koi.x) + (Math.random() - 0.5) * 0.35;
     }
 
-    koi.life = initialSpawn ? (2.2 + Math.random() * 6.5) : 0;
-    koi.maxLife = 18 + Math.random() * 14;
+    koi.life = 10;
+    koi.maxLife = 999999;
+    koi.reenterGrace = initialSpawn ? 0 : 2.8;
     var segLen = koi.length / SPINE_SEGS;
     for (var i = 0; i <= SPINE_SEGS; i++) {
       koi.spine[i].x = koi.x - Math.cos(koi.angle) * i * segLen;
@@ -678,30 +683,31 @@
 
     for (var ki = 0; ki < kois.length; ki++) {
       var k = kois[ki];
-      k.life += dt;
-      if (k.life > k.maxLife) {
+      if (k.reenterGrace > 0) k.reenterGrace -= dt;
+
+      // Never fade or vanish on screen — only respawn once completely outside the viewport!
+      var lifeAlpha = 1.0;
+      var outPad = k.length * 1.3;
+      if (k.reenterGrace <= 0 && (k.x < -outPad || k.x > vw + outPad || k.y < -outPad || k.y > vh + outPad)) {
         resetKoi(k, false);
       }
 
-      // Smooth progressive Bayer 8x8 fade in & fade out
-      var fadeIn = Math.min(1.0, k.life / 2.8);
-      var fadeOut = Math.min(1.0, (k.maxLife - k.life) / 3.0);
-      var lifeAlpha = Math.max(0.0, Math.min(fadeIn, fadeOut));
-      lifeAlpha = lifeAlpha * lifeAlpha * (3 - 2 * lifeAlpha);
-
       // Organic curving steering
-      var wander = Math.sin(elapsed * 0.42 + k.wanderSeed) * 0.55 +
-                   Math.cos(elapsed * 0.21 + k.wanderSeed * 1.7) * 0.38;
+      var wander = Math.sin(elapsed * 0.42 + k.wanderSeed) * 0.58 +
+                   Math.cos(elapsed * 0.21 + k.wanderSeed * 1.7) * 0.40;
       var steer = wander;
 
-      // Soft boundary steering keeps koi circulating gracefully across the whole screen
-      var margin = k.length * 0.55;
+      // Gentle nudge toward the middle so koi naturally cruise across the center (still allowed to exit freely)
       var centerX = vw * 0.5;
       var centerY = vh * 0.5;
-      if (k.x < margin || k.x > vw - margin || k.y < margin || k.y > vh - margin) {
-        var toCenter = Math.atan2(centerY - k.y, centerX - k.x);
+      var dxC = centerX - k.x;
+      var dyC = centerY - k.y;
+      var distFromCenter = Math.sqrt(dxC * dxC + dyC * dyC);
+      var maxDim = Math.max(vw, vh) * 0.42;
+      if (distFromCenter > maxDim * 0.65 && k.reenterGrace <= 0) {
+        var toCenter = Math.atan2(dyC, dxC);
         var diff = Math.atan2(Math.sin(toCenter - k.angle), Math.cos(toCenter - k.angle));
-        steer += diff * 1.65;
+        steer += diff * 0.55;
       }
 
       // Gentle cursor evasion steering (swims away gracefully without panicking)
