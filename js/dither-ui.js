@@ -161,14 +161,22 @@
       var cx = Math.floor(logicalW * 0.5);
       var cy = Math.floor(logicalH * 0.52);
       octx.fillText(text, cx, cy);
-      cachedOff = off;
 
       var data = octx.getImageData(0, 0, logicalW, logicalH).data;
       var step = logicalW >= 1800 ? 4 : (logicalW >= 950 ? 3 : 2);
       var next = [];
+
+      var pixOff = document.createElement('canvas');
+      pixOff.width = logicalW;
+      pixOff.height = logicalH;
+      var pctx = pixOff.getContext('2d');
+      pctx.imageSmoothingEnabled = false;
+      pctx.fillStyle = '#ffffff';
+
       for (var y = 0; y < logicalH; y += step) {
         for (var x = 0; x < logicalW; x += step) {
           if (data[(y * logicalW + x) * 4 + 3] > 95) {
+            pctx.fillRect(x, y, step, step);
             var ang = Math.random() * Math.PI * 2;
             var dist = (0.28 + Math.random() * 0.8) * logicalH;
             next.push({
@@ -183,6 +191,7 @@
           }
         }
       }
+      cachedOff = pixOff;
       particles = next;
       allSettled = !animateEntrance;
       startTime = performance.now();

@@ -25,9 +25,10 @@ body {
   color: #ffffff;
   font-family: var(--font-mono);
   overflow-x: hidden;
-  -webkit-font-smoothing: antialiased;
+  -webkit-font-smoothing: none;
   -moz-osx-font-smoothing: grayscale;
-  text-rendering: geometricPrecision;
+  font-smooth: never;
+  text-rendering: optimizeSpeed;
   cursor: crosshair;
 }
 
@@ -179,11 +180,28 @@ body {
   display: block;
 }
 
+.gif-label,
+.identity-name,
+.identity-role,
+.identity-coords,
+.chapter-index,
+.monument-heading,
+.serif-statement,
+.mono-fragment,
+.mono-whisper,
+.mail-monument {
+  font-family: var(--font-display);
+  filter: url(#pixel-1bit);
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  text-rendering: optimizeSpeed;
+}
+
 .gif-label {
-  font-family: var(--font-mono);
-  font-size: 0.82rem;
-  font-weight: 500;
-  letter-spacing: 0.22em;
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--dim);
   transition: color 120ms ease-out, letter-spacing 160ms ease-out;
@@ -257,28 +275,30 @@ body {
 }
 
 .identity-name {
-  font-family: var(--font-serif);
-  font-size: clamp(1.75rem, 3vw, 2.75rem);
-  font-weight: 500;
-  letter-spacing: 0.12em;
+  font-family: var(--font-display);
+  font-size: clamp(1.65rem, 2.85vw, 2.55rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #ffffff;
-  line-height: 1.14;
+  line-height: 1.18;
 }
 
 .identity-role {
-  font-family: var(--font-mono);
-  font-size: clamp(0.88rem, 1.08vw, 1.04rem);
-  letter-spacing: 0.15em;
+  font-family: var(--font-display);
+  font-size: clamp(0.86rem, 1.05vw, 1.02rem);
+  font-weight: 600;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--dim);
   line-height: 1.75;
 }
 
 .identity-coords {
-  font-family: var(--font-mono);
-  font-size: 0.88rem;
-  letter-spacing: 0.26em;
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--muted);
   margin-top: 0.25rem;
@@ -457,9 +477,10 @@ body.mode-bitmap .sculpture-img {
 }
 
 .chapter-index {
-  font-family: var(--font-mono);
+  font-family: var(--font-display);
   font-size: 0.88rem;
-  letter-spacing: 0.3em;
+  font-weight: 600;
+  letter-spacing: 0.28em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -467,27 +488,28 @@ body.mode-bitmap .sculpture-img {
 .monument-heading {
   font-family: var(--font-display);
   font-size: clamp(3.2rem, 7vw, 7rem);
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: 700;
+  letter-spacing: 0.05em;
   line-height: 0.98;
   text-transform: uppercase;
   color: #ffffff;
 }
 
 .serif-statement {
-  font-family: var(--font-serif);
-  font-size: clamp(1.85rem, 3.3vw, 3.15rem);
-  font-weight: 500;
-  letter-spacing: 0.07em;
-  line-height: 1.2;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3vw, 2.95rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.24;
   text-transform: uppercase;
   color: #ffffff;
 }
 
 .mono-fragment {
-  font-family: var(--font-mono);
-  font-size: clamp(0.9rem, 1.1vw, 1.08rem);
-  letter-spacing: 0.14em;
+  font-family: var(--font-display);
+  font-size: clamp(0.88rem, 1.08vw, 1.06rem);
+  font-weight: 600;
+  letter-spacing: 0.13em;
   line-height: 1.8;
   text-transform: uppercase;
   color: var(--dim);
@@ -498,22 +520,23 @@ body.mode-bitmap .sculpture-img {
 }
 
 .mono-whisper {
-  font-family: var(--font-mono);
+  font-family: var(--font-display);
   font-size: 0.86rem;
-  letter-spacing: 0.22em;
+  font-weight: 600;
+  letter-spacing: 0.2em;
   line-height: 1.75;
   text-transform: uppercase;
   color: var(--muted);
 }
 
 .mail-monument {
-  font-family: var(--font-serif);
-  font-size: clamp(1.35rem, 2.95vw, 3.25rem);
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 2.55vw, 2.75rem);
+  font-weight: 700;
   letter-spacing: 0.04em;
   color: #ffffff;
   text-decoration: none;
-  line-height: 1.15;
+  line-height: 1.18;
   white-space: nowrap;
   transition: opacity 140ms ease-out;
 }

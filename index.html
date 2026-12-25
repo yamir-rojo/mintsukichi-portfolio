@@ -10,6 +10,15 @@
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <filter id="pixel-1bit" x="-2%" y="-2%" width="104%" height="104%" color-interpolation-filters="sRGB">
+        <feComponentTransfer>
+          <feFuncA type="discrete" tableValues="0 1" />
+        </feComponentTransfer>
+      </filter>
+    </defs>
+  </svg>
   <canvas id="rain-layer" aria-hidden="true"></canvas>
   <canvas id="cursor-dither-layer" aria-hidden="true"></canvas>
   <canvas id="pixel-dissolve-layer" aria-hidden="true"></canvas>
