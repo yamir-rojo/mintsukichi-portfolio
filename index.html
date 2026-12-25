@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MINTSUKICHI — Yamir Matías Rojo Galleguillos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Source+Code+Pro:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <canvas id="rain-layer" aria-hidden="true"></canvas>
+  <canvas id="cursor-dither-layer" aria-hidden="true"></canvas>
+  <canvas id="pixel-dissolve-layer" aria-hidden="true"></canvas>
+
+  <nav class="floating-sigils" aria-label="Navegación">
+    <div class="sigil-cluster-left">
+      <button type="button" class="gif-btn is-active" data-emblem="knight" data-scroll-target="inicio" aria-label="Inicio">
+        <span class="gif-visual-wrap">
+          <img class="gif-fallback-img" src="assets/btn_knight.gif" alt="" />
+        </span>
+        <span class="gif-label">INICIO</span>
+      </button>
+    </div>
+
+    <div class="sigil-cluster-right">
+      <button type="button" class="gif-btn" data-emblem="sword" data-scroll-target="obra" aria-label="Obra">
+        <span class="gif-visual-wrap">
+          <img class="gif-fallback-img" src="assets/btn_sword.gif" alt="" />
+        </span>
+        <span class="gif-label">OBRA</span>
+      </button>
+
+      <button type="button" class="gif-btn" data-emblem="eye" data-scroll-target="oficio" aria-label="Oficio">
+        <span class="gif-visual-wrap">
+          <img class="gif-fallback-img" src="assets/btn_eye.gif" alt="" />
+        </span>
+        <span class="gif-label">OFICIO</span>
+      </button>
+
+      <button type="button" class="gif-btn" data-emblem="bust" data-scroll-target="origen" aria-label="Origen">
+        <span class="gif-visual-wrap">
+          <img class="gif-fallback-img" src="assets/btn_bust.gif" alt="" />
+        </span>
+        <span class="gif-label">ORIGEN</span>
+      </button>
+
+      <button type="button" class="gif-btn" data-emblem="skull" data-scroll-target="contacto" aria-label="Contacto">
+        <span class="gif-visual-wrap">
+          <img class="gif-fallback-img" src="assets/btn_skull.gif" alt="" />
+        </span>
+        <span class="gif-label">CONTACTO</span>
+      </button>
+    </div>
+  </nav>
+
+  <div class="matrix-corner-trigger">
+    <button type="button" id="matrix-toggle-btn" class="gif-btn" data-emblem="eclipse" aria-label="Cambiar modo de dithering">
+      <span class="gif-visual-wrap">
+        <img class="gif-fallback-img" src="assets/btn_eclipse.gif" alt="" />
+      </span>
+      <span id="matrix-toggle-label" class="gif-label">BAYER 8X8</span>
+    </button>
+  </div>
+
+  <main class="void-composition">
+    <section id="inicio" class="chapter-zenith">
+      <div class="hero-monument-stage">
+        <h1 class="sr-only">MINTSUKICHI</h1>
+        <canvas id="hero-particles" aria-hidden="true"></canvas>
+      </div>
+
+      <div class="zenith-identity-drift" data-parallax="0.12" data-dissolve>
+        <div class="identity-heading-row">
+          <p class="identity-name">YAMIR MATÍAS ROJO GALLEGUILLOS</p>
+          <img class="identity-moon-gif" src="assets/sigil_moon.gif" alt="Sello lunar animado en dithering monocromático" />
+        </div>
+        <p class="identity-role">INGENIERÍA EN INFORMÁTICA · DESARROLLO FULL STACK JUNIOR · SOPORTE TI</p>
+        <span class="identity-coords">ANTOFAGASTA, CHILE</span>
+      </div>
+    </section>
+
+    <section id="obra" class="chapter-space free-asymmetric-obra">
+      <div class="obra-sculpture-anchor" data-parallax="-0.14">
+        <div class="sculpture-stage sculpture-stage-tall">
+          <canvas class="sculpture-canvas" data-sculpture="sword" aria-label="Espada alada en tramado monocromático"></canvas>
+        </div>
+      </div>
+
+      <div class="obra-text-drift" data-parallax="0.16" data-dissolve>
+        <span class="chapter-index">I · RECONOCIMIENTO</span>
+        <h2 class="monument-heading">RE:COIN</h2>
+        <p class="mono-fragment mono-fragment-bright">PRIMER LUGAR · FERIA DE VIDEOJUEGOS INACAP ANTOFAGASTA</p>
+        <p class="mono-whisper">DIC. 2026 · DESARROLLADO EN UNITY</p>
+      </div>
+    </section>
+
+    <section id="oficio" class="chapter-space free-asymmetric-oficio">
+      <div class="oficio-text-drift" data-parallax="0.15" data-dissolve>
+        <span class="chapter-index">II · OFICIO</span>
+        <p class="serif-statement">HTML · CSS · JAVASCRIPT · PYTHON · UNITY · SQL</p>
+        <p class="mono-fragment">PROGRAMACIÓN SEGURA · ORIENTADA A OBJETOS · BASES DE DATOS</p>
+        <p class="mono-whisper">SOPORTE TI INDEPENDIENTE · HARDWARE · DIAGNÓSTICO · SISTEMAS · REDES</p>
+      </div>
+
+      <div class="oficio-sculpture-anchor" data-parallax="-0.16">
+        <div class="sculpture-stage">
+          <canvas class="sculpture-canvas" data-sculpture="eye" aria-label="Ojo monocromático en dithering"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section id="origen" class="chapter-space free-asymmetric-origen">
+      <div class="origen-sculpture-anchor" data-parallax="-0.13">
+        <div class="sculpture-stage sculpture-stage-tall">
+          <canvas class="sculpture-canvas" data-sculpture="bust" aria-label="Escultura clásica en dithering"></canvas>
+        </div>
+      </div>
+
+      <div class="origen-text-drift" data-parallax="0.14" data-dissolve>
+        <span class="chapter-index">III · FORMACIÓN</span>
+        <p class="serif-statement">INGENIERÍA EN INFORMÁTICA — INACAP</p>
+        <p class="mono-fragment mono-fragment-bright">2025 – ACTUALIDAD · ANALISTA PROGRAMADOR · ANTOFAGASTA</p>
+        <p class="mono-fragment">DESARROLLADOR FULL STACK 144H · APLICACIONES 162H · INFRAESTRUCTURA TI SEGURA 144H</p>
+        <p class="mono-whisper">ESPAÑOL NATIVO · INGLÉS AVANZADO C1 CERTIFICADO (MCER · 520)</p>
+      </div>
+    </section>
+
+    <footer id="contacto" class="chapter-abyss-contact">
+      <div class="contact-constellation">
+        <div class="contact-primary-drift" data-parallax="0.1" data-dissolve>
+          <span class="chapter-index">IV · CONTACTO</span>
+          <a class="mail-monument" href="mailto:rojoyamir.g@gmail.com">rojoyamir.g@gmail.com</a>
+
+          <div class="contact-actions-row">
+            <a href="mailto:rojoyamir.g@gmail.com" class="gif-btn gif-btn-lg" data-emblem="sword" aria-label="Escribir correo a Yamir">
+              <span class="gif-visual-wrap">
+                <img class="gif-fallback-img" src="assets/btn_sword.gif" alt="" />
+              </span>
+              <span class="gif-label">ESCRIBIR</span>
+            </a>
+
+            <button type="button" id="copy-mail-btn" class="gif-btn gif-btn-lg" data-emblem="eye" aria-label="Copiar correo electrónico">
+              <span class="gif-visual-wrap">
+                <img class="gif-fallback-img" src="assets/btn_eye.gif" alt="" />
+              </span>
+              <span id="copy-mail-label" class="gif-label">COPIAR CORREO</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="contact-guardians" data-parallax="-0.12">
+          <div class="sculpture-stage sculpture-stage-sm">
+            <canvas class="sculpture-canvas" data-sculpture="skull" aria-label="Cráneo gótico en dithering"></canvas>
+          </div>
+          <div class="sculpture-stage sculpture-stage-sm">
+            <canvas class="sculpture-canvas" data-sculpture="knight" aria-label="Caballero oscuro en dithering"></canvas>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <script src="js/assets-data.js"></script>
+  <script src="js/dither-ui.js"></script>
+</body>
+</html>
