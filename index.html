@@ -84,7 +84,8 @@
       <div class="zenith-identity-drift">
         <div class="zenith-moon-anchor">
           <div class="sculpture-stage sculpture-stage-moon" data-ornaments>
-            <img class="sculpture-img" src="assets/sigil_moon.gif?v=3" alt="Escultura lunar animada en dithering monocromático" decoding="async" />
+            <img class="sculpture-img moon-fallback-img" src="assets/sigil_moon.gif?v=3" alt="Escultura lunar animada en dithering monocromático" decoding="async" />
+            <canvas id="moon-live-canvas" class="sculpture-img" style="position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:normal;animation:none;" aria-hidden="true"></canvas>
             <canvas class="sculpture-ornament-canvas" aria-hidden="true"></canvas>
           </div>
         </div>
@@ -124,7 +125,8 @@
 
       <div class="oficio-sculpture-anchor">
         <div class="sculpture-stage" data-ornaments>
-          <img class="sculpture-img" src="assets/sculpture_eye.png" alt="Ojo monocromático en dithering" decoding="async" />
+          <img class="sculpture-img eye-fallback-img" src="assets/sculpture_eye.png" alt="Ojo monocromático en dithering" decoding="async" />
+          <canvas id="eye-live-canvas" class="sculpture-img" style="position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:normal;" aria-hidden="true"></canvas>
           <canvas class="sculpture-ornament-canvas" aria-hidden="true"></canvas>
         </div>
       </div>

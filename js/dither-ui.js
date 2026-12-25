@@ -1211,12 +1211,267 @@
     requestAnimationFrame(tick);
   }
 
+  function initMoonLiveCanvas() {
+    var cvs = document.getElementById('moon-live-canvas');
+    if (!cvs) return;
+    var fallback = cvs.parentElement.querySelector('.moon-fallback-img');
+    var sz = 200;
+    cvs.width = sz;
+    cvs.height = sz;
+    var ctx = cvs.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    var imgData = ctx.createImageData(sz, sz);
+    var dst = imgData.data;
+
+    function hash2(x, y) {
+      var s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+      return s - Math.floor(s);
+    }
+
+    function snoise(x, y) {
+      var ix = Math.floor(x);
+      var iy = Math.floor(y);
+      var fx = x - ix;
+      var fy = y - iy;
+      var ux = fx * fx * (3 - 2 * fx);
+      var uy = fy * fy * (3 - 2 * fy);
+      var a = hash2(ix, iy);
+      var b = hash2(ix + 1, iy);
+      var c = hash2(ix, iy + 1);
+      var d = hash2(ix + 1, iy + 1);
+      return (a + (b - a) * ux) + (c - a) * uy + (a - b - c + d) * ux * uy;
+    }
+
+    function fbm(x, y) {
+      return 0.5 * snoise(x, y) + 0.25 * snoise(x * 2.05, y * 2.05) + 0.125 * snoise(x * 4.2, y * 4.2);
+    }
+
+    var visible = true;
+    var obs = new IntersectionObserver(function (entries) {
+      visible = entries[0].isIntersecting;
+    }, { threshold: 0.02 });
+    obs.observe(cvs);
+
+    var mounted = false;
+    var lastFrame = 0;
+
+    function drawMoon(now) {
+      requestAnimationFrame(drawMoon);
+      if (!visible || (now - lastFrame < 75)) return;
+      lastFrame = now;
+
+      if (!mounted) {
+        mounted = true;
+        if (fallback) fallback.style.opacity = '0';
+      }
+
+      var phase = (now * 0.001 * 0.55) % (Math.PI * 2);
+      var shadowOffX = Math.cos(phase) * 0.24 + 0.16;
+      var shadowOffY = Math.sin(phase) * 0.06 - 0.05;
+      var ca2 = Math.cos(-phase * 0.5);
+      var sa2 = Math.sin(-phase * 0.5);
+
+      var sinP = Math.sin(phase);
+      var oa1 = phase + 0.4;
+      var o1x = Math.cos(oa1) * 0.75;
+      var o1y = Math.sin(oa1) * 0.75;
+      var oa2 = phase + Math.PI + 0.4;
+      var o2x = Math.cos(oa2) * 0.75;
+      var o2y = Math.sin(oa2) * 0.75;
+      var ob1 = -phase * 2 + 1.1;
+      var d1x = Math.cos(ob1) * 0.62;
+      var d1y = Math.sin(ob1) * 0.62;
+      var ob2 = -phase * 2 + Math.PI + 1.1;
+      var d2x = Math.cos(ob2) * 0.62;
+      var d2y = Math.sin(ob2) * 0.62;
+
+      var moonR = 0.44;
+      for (var y = 0; y < sz; y++) {
+        var ny = (y / sz) * 2 - 1;
+        var rowB = y & 7;
+        for (var x = 0; x < sz; x++) {
+          var nx = (x / sz) * 2 - 1;
+          var r = Math.sqrt(nx * nx + ny * ny);
+          var a = Math.atan2(ny, nx);
+          var lum = 0;
+
+          if (r < moonR) {
+            var z = Math.sqrt(Math.max(0, moonR * moonR - r * r));
+            var u = (nx / moonR) * 2.8 + sinP * 0.22;
+            var v = (ny / moonR) * 2.8;
+            var surface = fbm(u + 4.1, v + 2.3);
+            var crater = 0.58 + 0.48 * surface;
+            var dx = nx - shadowOffX;
+            var dy = ny - shadowOffY;
+            var sr = Math.sqrt(dx * dx + dy * dy);
+            var lit = (sr - 0.34) / 0.17;
+            if (lit < 0) lit = 0;
+            if (lit > 1) lit = 1;
+            lit = lit * lit * (3 - 2 * lit);
+            var sphereShade = Math.max(0.18, z / moonR);
+            var rim = (r > moonR - 0.032) ? 0.62 * (0.35 + 0.65 * lit) : 0;
+            lum = Math.max(lit * crater * (0.45 + 0.65 * sphereShade), rim);
+            if (surface < 0.42 && lit > 0.15) lum *= 0.68;
+          }
+
+          if (Math.abs(r - 0.62) < 0.012 && Math.sin(a * 24 - phase * 2) > -0.15) {
+            lum = Math.max(lum, 0.75);
+          }
+          if (Math.abs(r - 0.75) < 0.01 && Math.sin(a * 16 + phase) > 0.05) {
+            lum = Math.max(lum, 0.62);
+          }
+
+          var rx = nx * ca2 - ny * sa2;
+          var ry = nx * sa2 + ny * ca2;
+          if (r > moonR + 0.05 && r < 0.86 && (Math.abs(rx) < 0.011 || Math.abs(ry) < 0.011)) {
+            var fade = 1 - (r - moonR) / 0.42;
+            if (fade > 0) lum = Math.max(lum, fade * 0.85);
+          }
+
+          var ex = nx * 0.92 + ny * 0.39;
+          var ey = (-nx * 0.39 + ny * 0.92) * 2.55;
+          var er = Math.sqrt(ex * ex + ey * ey);
+          if (Math.abs(er - 0.68) < 0.016 && (r >= moonR || ey > 0)) {
+            lum = Math.max(lum, 0.84);
+          }
+
+          var s1x = Math.abs(nx - o1x); var s1y = Math.abs(ny - o1y);
+          if (s1x + s1y < 0.055 || (s1x < 0.012 && s1y < 0.11) || (s1y < 0.012 && s1x < 0.11)) lum = 1;
+          var s2x = Math.abs(nx - o2x); var s2y = Math.abs(ny - o2y);
+          if (s2x + s2y < 0.055 || (s2x < 0.012 && s2y < 0.11) || (s2y < 0.012 && s2x < 0.11)) lum = 1;
+          if (Math.abs(nx - d1x) + Math.abs(ny - d1y) < 0.034) lum = 0.95;
+          if (Math.abs(nx - d2x) + Math.abs(ny - d2y) < 0.034) lum = 0.95;
+
+          if (r >= moonR && r < 0.56) {
+            var glow = 1 - (r - moonR) / 0.12;
+            lum = Math.max(lum, glow * glow * 0.28);
+          }
+
+          var thr = (BAYER8[rowB][x & 7] + 0.5) / 64;
+          var idx = (y * sz + x) * 4;
+          if (lum > thr) {
+            dst[idx] = 255; dst[idx + 1] = 255; dst[idx + 2] = 255; dst[idx + 3] = 255;
+          } else {
+            dst[idx] = 0; dst[idx + 1] = 0; dst[idx + 2] = 0; dst[idx + 3] = 0;
+          }
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    requestAnimationFrame(drawMoon);
+  }
+
+  function initEyeSteppedBlink() {
+    var cvs = document.getElementById('eye-live-canvas');
+    if (!cvs) return;
+    var fallback = cvs.parentElement.querySelector('.eye-fallback-img');
+    var sz = 280;
+    cvs.width = sz;
+    cvs.height = sz;
+    var ctx = cvs.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    var img = new Image();
+    img.onload = function () {
+      var off = document.createElement('canvas');
+      off.width = sz;
+      off.height = sz;
+      var octx = off.getContext('2d');
+      octx.imageSmoothingEnabled = false;
+      octx.clearRect(0, 0, sz, sz);
+      octx.drawImage(img, 0, 0, sz, sz);
+      var srcData = octx.getImageData(0, 0, sz, sz).data;
+
+      // Pre-render exact 4 stepped blink frames preserving the ORIGINAL eye design intact + extra Bayer 8x8 dithering!
+      // Frame openness: 1.0 (open), 0.58 (half-blink), 0.24 (nearly shut), 0.09 (closed slit)
+      var openLevels = [1.0, 0.58, 0.24, 0.09];
+      var frames = openLevels.map(function (open) {
+        var fc = document.createElement('canvas');
+        fc.width = sz;
+        fc.height = sz;
+        var fctx = fc.getContext('2d');
+        var out = fctx.createImageData(sz, sz);
+        var dst = out.data;
+        var halfY = sz * 0.50;
+
+        for (var y = 0; y < sz; y++) {
+          var ny = (y - halfY) / (sz * 0.5);
+          // Stepped vertical squash around eye centerline keeps exact original lashes, iris & contours intact!
+          var sy = Math.round(halfY + (y - halfY) / open);
+          if (sy < 0 || sy >= sz) continue;
+          var rowB = y & 7;
+
+          for (var x = 0; x < sz; x++) {
+            var nx = (x / sz) * 2 - 1;
+            var sIdx = (sy * sz + x) * 4;
+            var sA = srcData[sIdx + 3];
+            if (sA === 0) continue;
+
+            var bVal = (BAYER8[rowB][x & 7] + 0.5) / 64;
+            var isWhite = srcData[sIdx] > 128;
+
+            // Subtle extra Bayer 8x8 dithering along outer edge & eyelid crease (preserving crisp original eye!)
+            var radial = Math.sqrt(nx * nx + ny * ny * 1.6);
+            var keep = true;
+            if (radial > 0.72 && (bVal > 0.72)) keep = false;
+            if (isWhite && radial > 0.55 && bVal > 0.84) isWhite = false;
+            // Subtle crisp dithering grain on blink mid-frames
+            if (open < 1.0 && bVal > 0.82 && Math.abs(ny) < 0.28) isWhite = false;
+            // Crisp dark eyelid slit line when almost closed
+            if (open <= 0.12 && Math.abs(ny) < 0.025 && Math.abs(nx) < 0.56) isWhite = true;
+
+            if (!keep) continue;
+            var dIdx = (y * sz + x) * 4;
+            if (isWhite) {
+              dst[dIdx] = 255; dst[dIdx + 1] = 255; dst[dIdx + 2] = 255; dst[dIdx + 3] = 255;
+            } else {
+              dst[dIdx] = 0; dst[dIdx + 1] = 0; dst[dIdx + 2] = 0; dst[dIdx + 3] = 255;
+            }
+          }
+        }
+        fctx.putImageData(out, 0, 0);
+        return fc;
+      });
+
+      if (fallback) fallback.style.opacity = '0';
+
+      // Hand-animated low-frame-count stop-motion blink sequence:
+      // holds wide open calmly, then blinks in discrete stepped frames [0 -> 1 -> 2 -> 3 -> 2 -> 1 -> 0]
+      var seq = [
+        { f: 0, ms: 2600 },
+        { f: 1, ms: 130 },
+        { f: 2, ms: 110 },
+        { f: 3, ms: 160 },
+        { f: 2, ms: 110 },
+        { f: 1, ms: 130 },
+        { f: 0, ms: 1400 },
+        { f: 1, ms: 130 },
+        { f: 3, ms: 150 },
+        { f: 1, ms: 130 }
+      ];
+      var stepIdx = 0;
+
+      function playNext() {
+        var step = seq[stepIdx];
+        ctx.clearRect(0, 0, sz, sz);
+        ctx.drawImage(frames[step.f], 0, 0);
+        stepIdx = (stepIdx + 1) % seq.length;
+        setTimeout(playNext, step.ms);
+      }
+      playNext();
+    };
+    img.src = 'assets/sculpture_eye.png';
+  }
+
   initMonochromeRain();
   initHeroDitherParticles();
   initShatterTexts();
   initInteractiveButtons();
   initSculptureOrnaments();
   initCvSigils();
+  initMoonLiveCanvas();
+  initEyeSteppedBlink();
   initCursorDitherTrail();
   initPixelDissolveTransitions();
   initCopyMailButton();
