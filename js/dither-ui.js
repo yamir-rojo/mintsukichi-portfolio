@@ -713,8 +713,197 @@
     });
   }
 
+  function initShatterTexts() {
+    var selector = '.identity-name, .identity-role, .identity-coords, .chapter-index, .monument-heading, .serif-statement, .mono-fragment, .mono-whisper, .mail-monument, .gif-label';
+    var targets = document.querySelectorAll(selector);
+    var activeItems = [];
+    var rafRunning = false;
+
+    function buildParticlesForElement(el) {
+      var rect = el.getBoundingClientRect();
+      if (rect.width < 4 || rect.height < 4) return null;
+
+      var pad = 26;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var w = Math.ceil((rect.width + pad * 2) * dpr);
+      var h = Math.ceil((rect.height + pad * 2) * dpr);
+
+      var off = document.createElement('canvas');
+      off.width = w;
+      off.height = h;
+      var octx = off.getContext('2d');
+      var cs = window.getComputedStyle(el);
+      var fontSize = parseFloat(cs.fontSize) || 16;
+      octx.font = cs.fontWeight + ' ' + (fontSize * dpr) + 'px ' + cs.fontFamily;
+      octx.fillStyle = '#ffffff';
+      octx.textBaseline = 'alphabetic';
+      octx.textAlign = 'left';
+
+      // Extract exact rendered character positions with DOM Range so wrapping matches 100%
+      var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
+      var range = document.createRange();
+      var textNode;
+      var isUpper = cs.textTransform === 'uppercase';
+      while ((textNode = walker.nextNode())) {
+        var str = textNode.nodeValue;
+        for (var i = 0; i < str.length; i++) {
+          var ch = str[i];
+          if (ch === ' ' || ch === '\n' || ch === '\t' || ch === '\r') continue;
+          range.setStart(textNode, i);
+          range.setEnd(textNode, i + 1);
+          var cr = range.getBoundingClientRect();
+          if (cr.width === 0 || cr.height === 0) continue;
+          var drawCh = isUpper ? ch.toUpperCase() : ch;
+          var dx = (cr.left - rect.left + pad) * dpr;
+          var dy = (cr.top - rect.top + pad + cr.height * 0.78) * dpr;
+          octx.fillText(drawCh, dx, dy);
+        }
+      }
+
+      var data = octx.getImageData(0, 0, w, h).data;
+      var step = fontSize >= 48 ? 3 : (fontSize >= 24 ? 2 : (dpr >= 1.5 ? 2 : 1));
+      var pts = [];
+      for (var y = 0; y < h; y += step) {
+        for (var x = 0; x < w; x += step) {
+          if (data[(y * w + x) * 4 + 3] > 90) {
+            pts.push({ tx: x, ty: y, x: x, y: y, vx: 0, vy: 0, s: step });
+          }
+        }
+      }
+      if (!pts.length) return null;
+
+      var cvs = document.createElement('canvas');
+      cvs.className = 'shatter-canvas';
+      cvs.width = w;
+      cvs.height = h;
+      cvs.style.width = (rect.width + pad * 2) + 'px';
+      cvs.style.height = (rect.height + pad * 2) + 'px';
+      cvs.style.left = (rect.left + window.scrollX - pad) + 'px';
+      cvs.style.top = (rect.top + window.scrollY - pad) + 'px';
+      if (cs.position === 'fixed' || el.closest('.floating-sigils, .matrix-corner-trigger')) {
+        cvs.style.position = 'fixed';
+        cvs.style.left = (rect.left - pad) + 'px';
+        cvs.style.top = (rect.top - pad) + 'px';
+      }
+      document.body.appendChild(cvs);
+
+      return {
+        el: el,
+        cvs: cvs,
+        ctx: cvs.getContext('2d'),
+        pts: pts,
+        pad: pad,
+        dpr: dpr,
+        w: w,
+        h: h,
+        hovered: true,
+        color: cs.color || '#ffffff',
+        rRad: Math.max(24 * dpr, Math.min(48 * dpr, fontSize * dpr * 1.15))
+      };
+    }
+
+    function tick(now) {
+      var anyAlive = false;
+      for (var k = activeItems.length - 1; k >= 0; k--) {
+        var it = activeItems[k];
+        var rect = it.cvs.getBoundingClientRect();
+        var mx = (pointer.x - rect.left) * it.dpr;
+        var my = (pointer.y - rect.top) * it.dpr;
+        var pointerNear = it.hovered && (now - pointer.lastMoveAt < 320);
+        var r2 = it.rRad * it.rRad;
+        var moving = false;
+
+        var ctx = it.ctx;
+        ctx.clearRect(0, 0, it.w, it.h);
+        ctx.fillStyle = it.color;
+
+        var pts = it.pts;
+        for (var i = 0; i < pts.length; i++) {
+          var p = pts[i];
+          if (pointerNear) {
+            var pdx = p.x - mx;
+            var pdy = p.y - my;
+            var d2 = pdx * pdx + pdy * pdy;
+            if (d2 < r2 && d2 > 0.01) {
+              var d = Math.sqrt(d2);
+              var f = (1 - d / it.rRad) * 5.2 * it.dpr;
+              var qa = Math.round(Math.atan2(pdy, pdx) * 4 / Math.PI) * (Math.PI / 4);
+              p.vx += Math.cos(qa) * f;
+              p.vy += Math.sin(qa) * f;
+              moving = true;
+            }
+          }
+
+          var dx = p.tx - p.x;
+          var dy = p.ty - p.y;
+          p.vx = (p.vx + dx * 0.24) * 0.68;
+          p.vy = (p.vy + dy * 0.24) * 0.68;
+          p.x += p.vx;
+          p.y += p.vy;
+
+          if (Math.abs(p.x - p.tx) < 0.45 && Math.abs(p.y - p.ty) < 0.45 && Math.abs(p.vx) < 0.25 && Math.abs(p.vy) < 0.25) {
+            p.x = p.tx;
+            p.y = p.ty;
+            p.vx = 0;
+            p.vy = 0;
+          } else {
+            moving = true;
+          }
+
+          ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s);
+        }
+
+        if (!it.hovered && !moving) {
+          it.el.classList.remove('shatter-active');
+          if (it.cvs.parentNode) it.cvs.parentNode.removeChild(it.cvs);
+          it.el._shatterItem = null;
+          activeItems.splice(k, 1);
+        } else {
+          anyAlive = true;
+        }
+      }
+
+      if (anyAlive) {
+        requestAnimationFrame(tick);
+      } else {
+        rafRunning = false;
+      }
+    }
+
+    function ensureLoop() {
+      if (!rafRunning) {
+        rafRunning = true;
+        requestAnimationFrame(tick);
+      }
+    }
+
+    targets.forEach(function (el) {
+      el.addEventListener('pointerenter', function () {
+        if (el._shatterItem) {
+          el._shatterItem.hovered = true;
+          ensureLoop();
+          return;
+        }
+        var item = buildParticlesForElement(el);
+        if (!item) return;
+        el._shatterItem = item;
+        el.classList.add('shatter-active');
+        activeItems.push(item);
+        ensureLoop();
+      });
+
+      el.addEventListener('pointerleave', function () {
+        if (el._shatterItem) {
+          el._shatterItem.hovered = false;
+          ensureLoop();
+        }
+      });
+    });
+  }
+
   initMonochromeRain();
   initHeroDitherParticles();
+  initShatterTexts();
   initInteractiveButtons();
   initSculptureOrnaments();
   initCursorDitherTrail();

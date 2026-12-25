@@ -208,6 +208,18 @@ body {
   white-space: nowrap;
 }
 
+.shatter-active {
+  color: transparent !important;
+}
+
+.shatter-canvas {
+  position: absolute;
+  pointer-events: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  z-index: 25;
+}
+
 .gif-btn:hover .gif-label,
 .gif-btn.is-active .gif-label {
   color: #ffffff;
