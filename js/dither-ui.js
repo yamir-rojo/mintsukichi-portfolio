@@ -326,8 +326,71 @@
   }
 
   function initInteractiveButtons() {
-    var btns = document.querySelectorAll('.gif-btn');
-    var activeCtrls = [];
+    var btns = document.querySelectorAll('.gif-btn[data-emblem]');
+    var controllers = [];
+    var loadedSculpts = {};
+
+    function loadSculpt(key, cb) {
+      if (loadedSculpts[key]) {
+        cb(loadedSculpts[key]);
+        return;
+      }
+      var img = new Image();
+      img.onload = function () {
+        var gs = 72;
+        var off = document.createElement('canvas');
+        off.width = gs;
+        off.height = gs;
+        var octx = off.getContext('2d');
+        octx.fillStyle = '#000000';
+        octx.fillRect(0, 0, gs, gs);
+        octx.drawImage(img, 0, 0, gs, gs);
+        var raw = octx.getImageData(0, 0, gs, gs).data;
+        var lum = new Float32Array(gs * gs);
+        for (var i = 0; i < gs * gs; i++) {
+          var a = raw[i * 4 + 3] / 255;
+          lum[i] = (raw[i * 4] / 255) * a;
+        }
+        var smooth = new Float32Array(gs * gs);
+        for (var y = 1; y < gs - 1; y++) {
+          for (var x = 1; x < gs - 1; x++) {
+            var s = lum[y * gs + x] * 2 +
+              lum[y * gs + (x - 1)] + lum[y * gs + (x + 1)] +
+              lum[(y - 1) * gs + x] + lum[(y + 1) * gs + x];
+            smooth[y * gs + x] = Math.min(1, s / 5.2);
+          }
+        }
+        loadedSculpts[key] = smooth;
+        cb(smooth);
+      };
+      img.src = 'assets/sculpture_' + key + '.png';
+    }
+
+    function sampleGrid(grid, gs, fx, fy) {
+      var ix = Math.floor(fx);
+      var iy = Math.floor(fy);
+      if (ix < 0 || iy < 0 || ix >= gs - 1 || iy >= gs - 1) return 0;
+      var tx = fx - ix;
+      var ty = fy - iy;
+      var a = grid[iy * gs + ix] * (1 - tx) + grid[iy * gs + ix + 1] * tx;
+      var b = grid[(iy + 1) * gs + ix] * (1 - tx) + grid[(iy + 1) * gs + ix + 1] * tx;
+      return a * (1 - ty) + b * ty;
+    }
+
+    function sampleThreshold(x, y, frameIdx) {
+      if (currentDitherMode === 1) {
+        var rx = (x * 0.7071 - y * 0.7071) / 3.4;
+        var ry = (x * 0.7071 + y * 0.7071) / 3.4;
+        var fx = rx - Math.floor(rx) - 0.5;
+        var fy = ry - Math.floor(ry) - 0.5;
+        return Math.min(0.98, Math.max(0.02, Math.sqrt(fx * fx + fy * fy) * 1.38));
+      } else if (currentDitherMode === 2) {
+        var line = ((y + frameIdx) % 3) / 3.0;
+        var b = (BAYER8[y & 7][x & 7] + 0.5) / 64;
+        return line * 0.62 + b * 0.38;
+      }
+      return (BAYER8[(y + (frameIdx & 1)) & 7][(x + ((frameIdx >> 1) & 1)) & 7] + 0.5) / 64;
+    }
 
     function drawMiniCross(ctx, x, y) {
       ctx.fillRect(x - 2, y, 5, 1);
@@ -346,44 +409,234 @@
       ctx.fillRect(x - 2, y + 2, 1, 1);
     }
 
-    var rafRunning = false;
-    var lastBtnNow = performance.now();
+    function clampVal(v, mn, mx) {
+      return v < mn ? mn : (v > mx ? mx : v);
+    }
 
-    function tick(now) {
+    btns.forEach(function (btn) {
+      var key = btn.getAttribute('data-emblem');
+      var wrap = btn.querySelector('.gif-visual-wrap');
+      if (!wrap) return;
+
+      var cvs = document.createElement('canvas');
+      cvs.className = 'gif-live-canvas';
+      cvs.width = 96;
+      cvs.height = 96;
+      wrap.appendChild(cvs);
+      var ctx = cvs.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+
+      var ctrl = {
+        btn: btn,
+        key: key,
+        canvas: cvs,
+        ctx: ctx,
+        lumGrid: null,
+        gridSize: 72,
+        hovered: false,
+        burst: 0,
+        sparks: [],
+        lastStepTime: 0,
+        frameIdx: Math.floor(Math.random() * 24)
+      };
+
+      if (key === 'eclipse') {
+        ctrl.lumGrid = 'procedural-eclipse';
+        btn.classList.add('has-live-canvas');
+      } else {
+        loadSculpt(key, function (smooth) {
+          ctrl.lumGrid = smooth;
+          btn.classList.add('has-live-canvas');
+        });
+      }
+
+      function spawnSparks(count) {
+        for (var s = 0; s < count; s++) {
+          var ang = (s / count) * Math.PI * 2 + Math.random() * 0.5;
+          var spd = 0.9 + Math.random() * 2.1;
+          ctrl.sparks.push({
+            x: 48,
+            y: 48,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 1.0,
+            cross: Math.random() > 0.5
+          });
+        }
+      }
+
+      btn.addEventListener('pointerenter', function () {
+        ctrl.hovered = true;
+        ctrl.burst = 0.75;
+        spawnSparks(10);
+      });
+      btn.addEventListener('pointerleave', function () {
+        ctrl.hovered = false;
+      });
+      btn.addEventListener('click', function () {
+        ctrl.burst = 1.35;
+        spawnSparks(16);
+      });
+
+      controllers.push(ctrl);
+    });
+
+    var lastBtnNow = performance.now();
+    function renderButtons(now) {
+      requestAnimationFrame(renderButtons);
       var dt = Math.min(40, Math.max(4, now - lastBtnNow));
       lastBtnNow = now;
       var k = dt / 16.6667;
-      var anyAlive = false;
-      for (var i = 0; i < activeCtrls.length; i++) {
-        var c = activeCtrls[i];
-        if (!c.hovered && c.sparks.length === 0) {
-          if (c.dirty) {
-            c.ctx.clearRect(0, 0, c.size, c.size);
-            c.dirty = false;
-          }
-          continue;
+
+      for (var c = 0; c < controllers.length; c++) {
+        var ctrl = controllers[c];
+        if (!ctrl.lumGrid) continue;
+
+        var stepInterval = ctrl.hovered ? 56 : 108;
+        var needRedraw = (now - ctrl.lastStepTime >= stepInterval) || ctrl.sparks.length > 0 || ctrl.burst > 0.02;
+        if (!needRedraw) continue;
+
+        if (now - ctrl.lastStepTime >= stepInterval) {
+          ctrl.frameIdx = (ctrl.frameIdx + 1) % 24;
+          ctrl.lastStepTime = now;
         }
-        anyAlive = true;
-        c.dirty = true;
-        var ctx = c.ctx;
-        ctx.clearRect(0, 0, c.size, c.size);
+
+        ctrl.burst *= Math.pow(0.88, k);
+        var ctx = ctrl.ctx;
+        var cw = 96;
+        var pad = 12;
+        var gs = ctrl.gridSize;
+        var phase = (ctrl.frameIdx / 24) * Math.PI * 2;
+        var tNorm = ctrl.frameIdx / 24;
+
+        ctx.clearRect(0, 0, cw, cw);
         ctx.fillStyle = '#ffffff';
 
-        var half = c.size * 0.5;
-        if (c.hovered) {
-          var a = now * 0.0022;
-          var r = half - 7;
-          drawMiniCross(ctx, Math.round(half + Math.cos(a) * r), Math.round(half + Math.sin(a) * r));
-          drawMiniX(ctx, Math.round(half + Math.cos(a + Math.PI) * r), Math.round(half + Math.sin(a + Math.PI) * r));
+        var rect = ctrl.canvas.getBoundingClientRect();
+        var lookX = clampVal((pointer.x - (rect.left + rect.width * 0.5)) / 240, -1, 1);
+        var lookY = clampVal((pointer.y - (rect.top + rect.height * 0.5)) / 240, -1, 1);
+
+        for (var y = 0; y < gs; y++) {
+          var ny = (y / gs) * 2 - 1;
+          for (var x = 0; x < gs; x++) {
+            var nx = (x / gs) * 2 - 1;
+            var lum = 0;
+
+            if (ctrl.lumGrid === 'procedural-eclipse') {
+              var r = Math.sqrt(nx * nx + ny * ny);
+              var ang = Math.atan2(ny, nx);
+              var spin = ctrl.hovered ? phase * 2 : phase;
+              if (r > 0.34 && r < 0.88) {
+                var rays = 0.5 + 0.5 * Math.cos(ang * 8 + spin * 2);
+                lum = Math.max(0, 1 - Math.abs(r - 0.42) / 0.46) * (0.42 + 0.58 * rays);
+              }
+              if ((Math.abs(nx) < 0.045 || Math.abs(ny) < 0.045) && r > 0.38 && r < 0.94) {
+                lum = Math.max(lum, (1 - r) * 1.45);
+              }
+              var ox = nx - 0.08 * Math.cos(spin);
+              var oy = ny - 0.08 * Math.sin(spin);
+              if (r <= 0.36 && Math.sqrt(ox * ox + oy * oy) > 0.29) {
+                lum += 0.9;
+              }
+            } else {
+              var sx = x;
+              var sy = y;
+              var extra = 0;
+              var mul = 1;
+
+              if (ctrl.key === 'sword') {
+                var absX = Math.abs(nx);
+                var amp = ctrl.hovered ? 7.5 : 4.2;
+                if (absX > 0.14 && ny < 0.28) {
+                  var wf = (absX - 0.14) * 1.35;
+                  sy += Math.sin(phase * (ctrl.hovered ? 2 : 1)) * amp * wf;
+                  sx -= (nx > 0 ? 1 : -1) * Math.sin(phase) * 2.2 * wf;
+                } else {
+                  sy += Math.sin(phase) * 1.4;
+                }
+                var gleam = -0.9 + tNorm * 2.2;
+                var dg = Math.abs((ny * 0.85 + nx * 0.2) - gleam);
+                if (dg < 0.16 && absX < 0.24) {
+                  extra += (1 - dg / 0.16) * (ctrl.hovered ? 0.95 : 0.6);
+                }
+              } else if (ctrl.key === 'eye') {
+                var blink = 0;
+                if (ctrl.hovered) {
+                  if (tNorm > 0.82) blink = Math.sin(((tNorm - 0.82) / 0.18) * Math.PI);
+                } else if (tNorm > 0.74) {
+                  blink = Math.sin(((tNorm - 0.74) / 0.26) * Math.PI);
+                }
+                blink *= blink;
+                var open = Math.max(0.07, 1 - blink * 0.95);
+                if (Math.abs(ny) < 0.62) {
+                  sy = gs * 0.5 + (y - gs * 0.5) / open;
+                }
+                var ir = Math.sqrt(nx * nx + ny * ny);
+                if (ir < 0.38) {
+                  var gx = ctrl.hovered ? lookX * 5.2 : Math.sin(phase) * 2.6;
+                  var gy = ctrl.hovered ? lookY * 3.4 : 0;
+                  sx -= gx * (1 - ir / 0.38);
+                  sy -= gy * (1 - ir / 0.38);
+                }
+              } else if (ctrl.key === 'bust') {
+                sy += Math.sin(phase) * 1.4;
+                var sweep = Math.cos(phase + (ctrl.hovered ? lookX * 1.5 : 0));
+                mul = 0.85 + 0.38 * Math.max(0, nx * sweep + 0.35);
+                var rad = Math.sqrt(nx * nx + ny * ny);
+                var ba = Math.atan2(ny, nx);
+                if (rad > 0.74 && rad < 0.84 && Math.sin(ba * 6 - phase * 2) > 0.35) {
+                  extra += ctrl.hovered ? 0.82 : 0.45;
+                }
+              } else if (ctrl.key === 'skull') {
+                var tilt = Math.sin(phase) * (ctrl.hovered ? 0.11 : 0.055);
+                var cx = x - gs * 0.5;
+                var cy = y - gs * 0.5;
+                sx = gs * 0.5 + cx * Math.cos(tilt) - cy * Math.sin(tilt);
+                sy = gs * 0.5 + cx * Math.sin(tilt) + cy * Math.cos(tilt);
+                if (ny > 0.18) {
+                  var chatter = Math.max(0, Math.sin(phase * (ctrl.hovered ? 4 : 2))) * (ctrl.hovered ? 4.8 : 2.5);
+                  sy -= chatter * Math.min(1, (ny - 0.18) * 3);
+                }
+              } else if (ctrl.key === 'knight') {
+                sy += Math.sin(phase) * 1.3;
+                if (ny > -0.20 && ny < -0.05 && nx > -0.14 && nx < 0.46) {
+                  var spX = -0.14 + tNorm * 0.60;
+                  var ds = Math.abs(nx - spX) + Math.abs(ny + 0.12) * 3.2;
+                  if (ds < 0.11) extra += (1 - ds / 0.11) * 0.95;
+                }
+                mul = 0.9 + 0.22 * Math.sin(phase - ny * 2.2);
+              }
+
+              lum = sampleGrid(ctrl.lumGrid, gs, sx, sy) * mul + extra;
+            }
+
+            if (ctrl.burst > 0.05) {
+              var rr = Math.sqrt(nx * nx + ny * ny);
+              var ringPos = (1.35 - ctrl.burst) * 1.1;
+              if (Math.abs(rr - ringPos) < 0.12) {
+                lum += 0.65 * ctrl.burst;
+              }
+            }
+
+            if (lum > sampleThreshold(x, y, ctrl.frameIdx)) {
+              ctx.fillRect(pad + x, pad + y, 1, 1);
+            }
+          }
         }
 
-        for (var s = c.sparks.length - 1; s >= 0; s--) {
-          var sk = c.sparks[s];
+        if (ctrl.hovered) {
+          var orbitA = now * 0.0028;
+          drawMiniCross(ctx, Math.round(48 + Math.cos(orbitA) * 41), Math.round(48 + Math.sin(orbitA) * 41));
+          drawMiniX(ctx, Math.round(48 + Math.cos(orbitA + Math.PI) * 41), Math.round(48 + Math.sin(orbitA + Math.PI) * 41));
+        }
+
+        for (var sp = ctrl.sparks.length - 1; sp >= 0; sp--) {
+          var sk = ctrl.sparks[sp];
           sk.x += sk.vx * k;
           sk.y += sk.vy * k;
-          sk.life -= 0.028 * k;
+          sk.life -= 0.032 * k;
           if (sk.life <= 0) {
-            c.sparks.splice(s, 1);
+            ctrl.sparks.splice(sp, 1);
             continue;
           }
           var px = Math.round(sk.x);
@@ -395,64 +648,9 @@
           }
         }
       }
-
-      if (anyAlive) {
-        requestAnimationFrame(tick);
-      } else {
-        rafRunning = false;
-      }
     }
 
-    function ensureLoop() {
-      if (!rafRunning) {
-        rafRunning = true;
-        lastBtnNow = performance.now();
-        requestAnimationFrame(tick);
-      }
-    }
-
-    btns.forEach(function (btn) {
-      var wrap = btn.querySelector('.gif-visual-wrap');
-      if (!wrap) return;
-      var cvs = document.createElement('canvas');
-      cvs.className = 'gif-spark-canvas';
-      cvs.width = 96;
-      cvs.height = 96;
-      wrap.appendChild(cvs);
-      var ctx = cvs.getContext('2d');
-      ctx.imageSmoothingEnabled = false;
-
-      var ctrl = { ctx: ctx, size: 96, hovered: false, sparks: [], dirty: false };
-      activeCtrls.push(ctrl);
-
-      function burst(count) {
-        for (var k = 0; k < count; k++) {
-          var ang = (k / count) * Math.PI * 2 + Math.random() * 0.45;
-          var spd = 1.0 + Math.random() * 2.2;
-          ctrl.sparks.push({
-            x: 48,
-            y: 48,
-            vx: Math.cos(ang) * spd,
-            vy: Math.sin(ang) * spd,
-            life: 1.0,
-            cross: Math.random() > 0.45
-          });
-        }
-        ensureLoop();
-      }
-
-      btn.addEventListener('pointerenter', function () {
-        ctrl.hovered = true;
-        burst(10);
-      });
-      btn.addEventListener('pointerleave', function () {
-        ctrl.hovered = false;
-        ensureLoop();
-      });
-      btn.addEventListener('click', function () {
-        burst(16);
-      });
-    });
+    requestAnimationFrame(renderButtons);
   }
 
   function initSculptureOrnaments() {
