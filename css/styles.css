@@ -236,10 +236,11 @@ body {
   position: relative;
   min-height: 100vh;
   width: 100%;
-  padding: clamp(8.5rem, 18vh, 11.2rem) clamp(1.25rem, 4.5vw, 5rem) clamp(2.8rem, 6vh, 4.5rem);
+  padding: clamp(8.2rem, 16vh, 10.5rem) clamp(1.25rem, 4.5vw, 5rem) clamp(2.5rem, 5vh, 4rem);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: clamp(2rem, 5vh, 4rem);
 }
 
 .hero-monument-stage {
@@ -259,31 +260,30 @@ body {
 }
 
 .zenith-identity-drift {
-  align-self: flex-end;
-  margin-right: clamp(0rem, 6vw, 7rem);
-  margin-top: clamp(4rem, 14vh, 9.5rem);
-  max-width: 48rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.7rem;
-}
-
-.identity-heading-row {
+  width: 100%;
+  padding: 0 clamp(0rem, 3vw, 4rem);
   display: flex;
   align-items: center;
-  gap: clamp(0.9rem, 2vw, 1.65rem);
+  justify-content: space-between;
+  gap: clamp(2rem, 7vw, 8rem);
 }
 
-.identity-moon-gif {
-  width: clamp(60px, 6.2vw, 96px);
-  height: clamp(60px, 6.2vw, 96px);
+.zenith-moon-anchor {
+  margin-left: clamp(0rem, 4vw, 5.5rem);
   flex: 0 0 auto;
-  object-fit: contain;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-  mix-blend-mode: lighten;
-  pointer-events: none;
-  user-select: none;
+}
+
+.sculpture-stage-moon {
+  width: clamp(230px, 25vw, 370px);
+  height: clamp(230px, 25vw, 370px);
+}
+
+.zenith-identity-text {
+  max-width: 44rem;
+  margin-right: clamp(0rem, 4vw, 5rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
 }
 
 .identity-name {
@@ -592,9 +592,15 @@ body.mode-bitmap .sculpture-img {
   }
 
   .zenith-identity-drift {
-    align-self: flex-start;
-    margin-right: 0;
-    margin-top: 8rem;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0;
+    gap: 2rem;
+  }
+
+  .zenith-moon-anchor,
+  .zenith-identity-text {
+    margin: 0;
   }
 
   .chapter-space {
