@@ -51,7 +51,7 @@
       var total = Math.min(115, Math.max(48, Math.floor(window.innerWidth / 14)));
       for (var i = 0; i < total; i++) {
         var l = i % 3;
-        var speed = (l === 0 ? 4.4 : (l === 1 ? 7.4 : 11.4)) * dpr;
+        var speed = (l === 0 ? 2.6 : (l === 1 ? 4.4 : 6.8)) * dpr;
         var len = (l === 0 ? 16 : (l === 1 ? 26 : 40)) * dpr;
         layers[l].push({
           x: Math.random() * (w + 180 * dpr),
@@ -201,8 +201,8 @@
         embers.push({
           x: Math.random() * logicalW,
           y: cy + (Math.random() - 0.5) * fontSize,
-          vx: (Math.random() - 0.5) * 0.45 * dpr,
-          vy: -(0.32 + Math.random() * 0.65) * dpr,
+          vx: (Math.random() - 0.5) * 0.25 * dpr,
+          vy: -(0.18 + Math.random() * 0.36) * dpr,
           s: Math.max(1, Math.round(step * 0.65)),
           life: Math.random()
         });
@@ -240,17 +240,17 @@
 
       ctx.clearRect(0, 0, logicalW, logicalH);
 
-      if (allSettled && !pointerNear && elapsed > 1.1) {
+      if (allSettled && !pointerNear && elapsed > 2.4) {
         ctx.drawImage(cachedOff, 0, 0);
       } else {
-        var rRad = Math.max(46 * dpr, logicalW * 0.048);
+        var rRad = Math.max(52 * dpr, logicalW * 0.054);
         var rRad2 = rRad * rRad;
         var moving = false;
 
         ctx.fillStyle = '#ffffff';
         for (var i = 0; i < particles.length; i++) {
           var p = particles[i];
-          var localT = elapsed - ((p.tx / Math.max(logicalW, 1)) * 0.28);
+          var localT = elapsed - ((p.tx / Math.max(logicalW, 1)) * 0.58);
           if (localT < 0) {
             moving = true;
             continue;
@@ -258,9 +258,9 @@
 
           var dx = p.tx - p.x;
           var dy = p.ty - p.y;
-          var spring = Math.min(0.36, 0.14 + localT * 0.18);
-          p.vx = (p.vx + dx * spring) * 0.68;
-          p.vy = (p.vy + dy * spring) * 0.68;
+          var spring = Math.min(0.14, 0.042 + localT * 0.055);
+          p.vx = (p.vx + dx * spring) * 0.78;
+          p.vy = (p.vy + dy * spring) * 0.78;
 
           if (pointerNear) {
             var pdx = p.x - mx;
@@ -268,7 +268,7 @@
             var d2 = pdx * pdx + pdy * pdy;
             if (d2 < rRad2 && d2 > 0.01) {
               var d = Math.sqrt(d2);
-              var f = (1 - d / rRad) * 6.5 * dpr;
+              var f = (1 - d / rRad) * 4.6 * dpr;
               var qa = Math.round(Math.atan2(pdy, pdx) * 4 / Math.PI) * (Math.PI / 4);
               p.vx += Math.cos(qa) * f;
               p.vy += Math.sin(qa) * f;
@@ -279,7 +279,7 @@
           p.x += p.vx;
           p.y += p.vy;
 
-          if (Math.abs(p.x - p.tx) < 0.6 && Math.abs(p.y - p.ty) < 0.6 && Math.abs(p.vx) < 0.3 && Math.abs(p.vy) < 0.3) {
+          if (Math.abs(p.x - p.tx) < 0.4 && Math.abs(p.y - p.ty) < 0.4 && Math.abs(p.vx) < 0.18 && Math.abs(p.vy) < 0.18) {
             p.x = p.tx;
             p.y = p.ty;
             p.vx = 0;
@@ -298,7 +298,7 @@
         var em = embers[m];
         em.x += em.vx;
         em.y += em.vy;
-        em.life -= 0.012;
+        em.life -= 0.0065;
         if (em.life <= 0) {
           var seed = particles[(Math.random() * particles.length) | 0];
           em.x = seed ? seed.tx : Math.random() * logicalW;
@@ -358,7 +358,7 @@
 
         var half = c.size * 0.5;
         if (c.hovered) {
-          var a = now * 0.0042;
+          var a = now * 0.0022;
           var r = half - 7;
           drawMiniCross(ctx, Math.round(half + Math.cos(a) * r), Math.round(half + Math.sin(a) * r));
           drawMiniX(ctx, Math.round(half + Math.cos(a + Math.PI) * r), Math.round(half + Math.sin(a + Math.PI) * r));
@@ -368,7 +368,7 @@
           var sk = c.sparks[s];
           sk.x += sk.vx;
           sk.y += sk.vy;
-          sk.life -= 0.05;
+          sk.life -= 0.028;
           if (sk.life <= 0) {
             c.sparks.splice(s, 1);
             continue;
@@ -517,10 +517,10 @@
         var sz = it.size;
         ctx.clearRect(0, 0, sz, sz);
         ctx.fillStyle = '#ffffff';
-        var dA = Math.round(Math.sin(t * 0.95 + it.phase) * 4);
-        var dB = Math.round(Math.cos(t * 1.15 + it.phase) * 4);
-        drawHalftoneCircle(ctx, 28, 36 + dA, 15, t * 2.2);
-        drawHalftoneCircle(ctx, sz - 28, sz - 42 - dA, 18, -t * 1.8);
+        var dA = Math.round(Math.sin(t * 0.55 + it.phase) * 4);
+        var dB = Math.round(Math.cos(t * 0.65 + it.phase) * 4);
+        drawHalftoneCircle(ctx, 28, 36 + dA, 15, t * 1.25);
+        drawHalftoneCircle(ctx, sz - 28, sz - 42 - dA, 18, -t * 1.05);
         drawX(ctx, sz - 26 + dB, 32, 4);
         drawPlus(ctx, 24 - dB, sz - 34, 4);
         drawZigZag(ctx, 10, 68 + dA, 20);
@@ -566,7 +566,7 @@
         var d = drops[i];
         d.x += d.vx;
         d.y += d.vy;
-        d.life -= 0.045;
+        d.life -= 0.022;
         if (d.life <= 0) {
           drops.splice(i, 1);
           continue;
@@ -647,7 +647,7 @@
     }
 
     function trigger(cb) {
-      active = { start: performance.now(), duration: 420, switched: false, cb: cb };
+      active = { start: performance.now(), duration: 680, switched: false, cb: cb };
       requestAnimationFrame(tick);
     }
 
@@ -826,7 +826,7 @@
             var d2 = pdx * pdx + pdy * pdy;
             if (d2 < r2 && d2 > 0.01) {
               var d = Math.sqrt(d2);
-              var f = (1 - d / it.rRad) * 5.2 * it.dpr;
+              var f = (1 - d / it.rRad) * 3.8 * it.dpr;
               var qa = Math.round(Math.atan2(pdy, pdx) * 4 / Math.PI) * (Math.PI / 4);
               p.vx += Math.cos(qa) * f;
               p.vy += Math.sin(qa) * f;
@@ -836,12 +836,12 @@
 
           var dx = p.tx - p.x;
           var dy = p.ty - p.y;
-          p.vx = (p.vx + dx * 0.24) * 0.68;
-          p.vy = (p.vy + dy * 0.24) * 0.68;
+          p.vx = (p.vx + dx * 0.095) * 0.80;
+          p.vy = (p.vy + dy * 0.095) * 0.80;
           p.x += p.vx;
           p.y += p.vy;
 
-          if (Math.abs(p.x - p.tx) < 0.45 && Math.abs(p.y - p.ty) < 0.45 && Math.abs(p.vx) < 0.25 && Math.abs(p.vy) < 0.25) {
+          if (Math.abs(p.x - p.tx) < 0.35 && Math.abs(p.y - p.ty) < 0.35 && Math.abs(p.vx) < 0.16 && Math.abs(p.vy) < 0.16) {
             p.x = p.tx;
             p.y = p.ty;
             p.vx = 0;

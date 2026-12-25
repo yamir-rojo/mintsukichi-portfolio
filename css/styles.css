@@ -467,8 +467,8 @@ body {
   image-rendering: crisp-edges;
   mix-blend-mode: lighten;
   user-select: none;
-  animation: sculpture-float 5.2s ease-in-out infinite;
-  transition: filter 140ms steps(2);
+  animation: sculpture-float 7.5s ease-in-out infinite;
+  transition: filter 220ms steps(2);
 }
 
 @keyframes sculpture-float {
