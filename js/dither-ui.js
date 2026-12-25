@@ -71,8 +71,12 @@
       rTimer = setTimeout(buildDrops, 180);
     }, { passive: true });
 
-    function drawRain() {
+    var lastRainNow = performance.now();
+    function drawRain(now) {
       requestAnimationFrame(drawRain);
+      var dt = Math.min(40, Math.max(4, now - lastRainNow));
+      lastRainNow = now;
+      var k = dt / 16.6667;
       ctx.clearRect(0, 0, w, h);
       for (var l = 0; l < 3; l++) {
         var arr = layers[l];
@@ -90,8 +94,8 @@
           var d = arr[i];
           ctx.moveTo(d.x, d.y);
           ctx.lineTo(d.x - d.dx, d.y + d.len);
-          d.y += d.speed;
-          d.x -= d.drift;
+          d.y += d.speed * k;
+          d.x -= d.drift * k;
           if (d.y > h + d.len) {
             d.y = -d.len - Math.random() * 60 * dpr;
             d.x = Math.random() * (w + 180 * dpr);
@@ -226,8 +230,12 @@
       rTimer = setTimeout(function () { build(false); }, 140);
     }, { passive: true });
 
+    var lastHeroNow = performance.now();
     function render(now) {
       requestAnimationFrame(render);
+      var dt = Math.min(40, Math.max(4, now - lastHeroNow));
+      lastHeroNow = now;
+      var k = dt / 16.6667;
       if (!particles.length || !cachedOff) return;
       if (cachedRect.bottom < -100 || cachedRect.top > window.innerHeight + 100) return;
 
@@ -246,6 +254,7 @@
         var rRad = Math.max(52 * dpr, logicalW * 0.054);
         var rRad2 = rRad * rRad;
         var moving = false;
+        var damp = Math.pow(0.78, k);
 
         ctx.fillStyle = '#ffffff';
         for (var i = 0; i < particles.length; i++) {
@@ -258,9 +267,9 @@
 
           var dx = p.tx - p.x;
           var dy = p.ty - p.y;
-          var spring = Math.min(0.14, 0.042 + localT * 0.055);
-          p.vx = (p.vx + dx * spring) * 0.78;
-          p.vy = (p.vy + dy * spring) * 0.78;
+          var spring = Math.min(0.14, 0.042 + localT * 0.055) * k;
+          p.vx = (p.vx + dx * spring) * damp;
+          p.vy = (p.vy + dy * spring) * damp;
 
           if (pointerNear) {
             var pdx = p.x - mx;
@@ -268,7 +277,7 @@
             var d2 = pdx * pdx + pdy * pdy;
             if (d2 < rRad2 && d2 > 0.01) {
               var d = Math.sqrt(d2);
-              var f = (1 - d / rRad) * 4.6 * dpr;
+              var f = (1 - d / rRad) * 4.6 * dpr * k;
               var qa = Math.round(Math.atan2(pdy, pdx) * 4 / Math.PI) * (Math.PI / 4);
               p.vx += Math.cos(qa) * f;
               p.vy += Math.sin(qa) * f;
@@ -276,8 +285,8 @@
             }
           }
 
-          p.x += p.vx;
-          p.y += p.vy;
+          p.x += p.vx * k;
+          p.y += p.vy * k;
 
           if (Math.abs(p.x - p.tx) < 0.4 && Math.abs(p.y - p.ty) < 0.4 && Math.abs(p.vx) < 0.18 && Math.abs(p.vy) < 0.18) {
             p.x = p.tx;
@@ -296,9 +305,9 @@
       ctx.fillStyle = '#ffffff';
       for (var m = 0; m < embers.length; m++) {
         var em = embers[m];
-        em.x += em.vx;
-        em.y += em.vy;
-        em.life -= 0.0065;
+        em.x += em.vx * k;
+        em.y += em.vy * k;
+        em.life -= 0.0065 * k;
         if (em.life <= 0) {
           var seed = particles[(Math.random() * particles.length) | 0];
           em.x = seed ? seed.tx : Math.random() * logicalW;
@@ -338,8 +347,12 @@
     }
 
     var rafRunning = false;
+    var lastBtnNow = performance.now();
 
     function tick(now) {
+      var dt = Math.min(40, Math.max(4, now - lastBtnNow));
+      lastBtnNow = now;
+      var k = dt / 16.6667;
       var anyAlive = false;
       for (var i = 0; i < activeCtrls.length; i++) {
         var c = activeCtrls[i];
@@ -366,9 +379,9 @@
 
         for (var s = c.sparks.length - 1; s >= 0; s--) {
           var sk = c.sparks[s];
-          sk.x += sk.vx;
-          sk.y += sk.vy;
-          sk.life -= 0.028;
+          sk.x += sk.vx * k;
+          sk.y += sk.vy * k;
+          sk.life -= 0.028 * k;
           if (sk.life <= 0) {
             c.sparks.splice(s, 1);
             continue;
@@ -548,7 +561,11 @@
     resize();
     window.addEventListener('resize', resize, { passive: true });
 
-    function tick() {
+    var lastTrailNow = performance.now();
+    function tick(now) {
+      var dt = Math.min(40, Math.max(4, now - lastTrailNow));
+      lastTrailNow = now;
+      var k = dt / 16.6667;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = '#ffffff';
 
@@ -564,9 +581,9 @@
 
       for (var i = drops.length - 1; i >= 0; i--) {
         var d = drops[i];
-        d.x += d.vx;
-        d.y += d.vy;
-        d.life -= 0.022;
+        d.x += d.vx * k;
+        d.y += d.vy * k;
+        d.life -= 0.022 * k;
         if (d.life <= 0) {
           drops.splice(i, 1);
           continue;
@@ -802,10 +819,15 @@
       };
     }
 
+    var lastShatterNow = performance.now();
     function tick(now) {
+      var dt = Math.min(40, Math.max(4, now - lastShatterNow));
+      lastShatterNow = now;
+      var k = dt / 16.6667;
+      var damp = Math.pow(0.80, k);
       var anyAlive = false;
-      for (var k = activeItems.length - 1; k >= 0; k--) {
-        var it = activeItems[k];
+      for (var kIdx = activeItems.length - 1; kIdx >= 0; kIdx--) {
+        var it = activeItems[kIdx];
         var rect = it.cvs.getBoundingClientRect();
         var mx = (pointer.x - rect.left) * it.dpr;
         var my = (pointer.y - rect.top) * it.dpr;
@@ -826,7 +848,7 @@
             var d2 = pdx * pdx + pdy * pdy;
             if (d2 < r2 && d2 > 0.01) {
               var d = Math.sqrt(d2);
-              var f = (1 - d / it.rRad) * 3.8 * it.dpr;
+              var f = (1 - d / it.rRad) * 3.8 * it.dpr * k;
               var qa = Math.round(Math.atan2(pdy, pdx) * 4 / Math.PI) * (Math.PI / 4);
               p.vx += Math.cos(qa) * f;
               p.vy += Math.sin(qa) * f;
@@ -836,10 +858,10 @@
 
           var dx = p.tx - p.x;
           var dy = p.ty - p.y;
-          p.vx = (p.vx + dx * 0.095) * 0.80;
-          p.vy = (p.vy + dy * 0.095) * 0.80;
-          p.x += p.vx;
-          p.y += p.vy;
+          p.vx = (p.vx + dx * 0.095 * k) * damp;
+          p.vy = (p.vy + dy * 0.095 * k) * damp;
+          p.x += p.vx * k;
+          p.y += p.vy * k;
 
           if (Math.abs(p.x - p.tx) < 0.35 && Math.abs(p.y - p.ty) < 0.35 && Math.abs(p.vx) < 0.16 && Math.abs(p.vy) < 0.16) {
             p.x = p.tx;
@@ -857,7 +879,7 @@
           it.el.classList.remove('shatter-active');
           if (it.cvs.parentNode) it.cvs.parentNode.removeChild(it.cvs);
           it.el._shatterItem = null;
-          activeItems.splice(k, 1);
+          activeItems.splice(kIdx, 1);
         } else {
           anyAlive = true;
         }
