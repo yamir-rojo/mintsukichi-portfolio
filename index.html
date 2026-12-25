@@ -11,6 +11,8 @@
 </head>
 <body>
   <canvas id="rain-layer" aria-hidden="true"></canvas>
+  <canvas id="cursor-dither-layer" aria-hidden="true"></canvas>
+  <canvas id="pixel-dissolve-layer" aria-hidden="true"></canvas>
 
   <nav class="floating-sigils" aria-label="Navegación">
     <div class="sigil-cluster-left">
@@ -81,8 +83,9 @@
 
     <section id="obra" class="chapter-space free-asymmetric-obra">
       <div class="obra-sculpture-anchor">
-        <div class="sculpture-stage sculpture-stage-tall">
-          <img class="sculpture-img" src="assets/sculpture_sword.png" alt="Espada alada en tramado monocromático" loading="lazy" decoding="async" />
+        <div class="sculpture-stage sculpture-stage-tall" data-ornaments>
+          <img class="sculpture-img" src="assets/sculpture_sword.png" alt="Espada alada en tramado monocromático" decoding="async" />
+          <canvas class="sculpture-ornament-canvas" aria-hidden="true"></canvas>
         </div>
       </div>
 
@@ -103,16 +106,18 @@
       </div>
 
       <div class="oficio-sculpture-anchor">
-        <div class="sculpture-stage">
-          <img class="sculpture-img" src="assets/sculpture_eye.png" alt="Ojo monocromático en dithering" loading="lazy" decoding="async" />
+        <div class="sculpture-stage" data-ornaments>
+          <img class="sculpture-img" src="assets/sculpture_eye.png" alt="Ojo monocromático en dithering" decoding="async" />
+          <canvas class="sculpture-ornament-canvas" aria-hidden="true"></canvas>
         </div>
       </div>
     </section>
 
     <section id="origen" class="chapter-space free-asymmetric-origen">
       <div class="origen-sculpture-anchor">
-        <div class="sculpture-stage sculpture-stage-tall">
-          <img class="sculpture-img" src="assets/sculpture_bust.png" alt="Escultura clásica en dithering" loading="lazy" decoding="async" />
+        <div class="sculpture-stage sculpture-stage-tall" data-ornaments>
+          <img class="sculpture-img" src="assets/sculpture_bust.png" alt="Escultura clásica en dithering" decoding="async" />
+          <canvas class="sculpture-ornament-canvas" aria-hidden="true"></canvas>
         </div>
       </div>
 
@@ -149,11 +154,13 @@
         </div>
 
         <div class="contact-guardians">
-          <div class="sculpture-stage sculpture-stage-sm">
-            <img class="sculpture-img" src="assets/sculpture_skull.png" alt="Cráneo gótico en dithering" loading="lazy" decoding="async" />
+          <div class="sculpture-stage sculpture-stage-sm" data-ornaments>
+            <img class="sculpture-img" src="assets/sculpture_skull.png" alt="Cráneo gótico en dithering" decoding="async" />
+            <canvas class="sculpture-ornament-canvas" aria-hidden="true"></canvas>
           </div>
-          <div class="sculpture-stage sculpture-stage-sm">
-            <img class="sculpture-img" src="assets/sculpture_knight.png" alt="Caballero oscuro en dithering" loading="lazy" decoding="async" />
+          <div class="sculpture-stage sculpture-stage-sm" data-ornaments>
+            <img class="sculpture-img" src="assets/sculpture_knight.png" alt="Caballero oscuro en dithering" decoding="async" />
+            <canvas class="sculpture-ornament-canvas" aria-hidden="true"></canvas>
           </div>
         </div>
       </div>
