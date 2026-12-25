@@ -185,9 +185,7 @@ body {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-  mix-blend-mode: lighten;
+  image-rendering: auto;
   display: block;
 }
 
