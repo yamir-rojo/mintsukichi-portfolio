@@ -1124,11 +1124,99 @@
     });
   }
 
+  function initCvSigils() {
+    var canvases = document.querySelectorAll('.cv-sigil-canvas[data-cv-sigil]');
+    if (!canvases.length) return;
+    var items = [];
+
+    canvases.forEach(function (cvs) {
+      var sz = 160;
+      cvs.width = sz;
+      cvs.height = sz;
+      var ctx = cvs.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      items.push({
+        cvs: cvs,
+        ctx: ctx,
+        sz: sz,
+        mode: cvs.getAttribute('data-cv-sigil'),
+        visible: false,
+        phase: Math.random() * Math.PI * 2
+      });
+    });
+
+    var obs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        for (var i = 0; i < items.length; i++) {
+          if (items[i].cvs === entry.target) {
+            items[i].visible = entry.isIntersecting;
+          }
+        }
+      });
+    }, { threshold: 0.05 });
+
+    items.forEach(function (it) { obs.observe(it.cvs); });
+
+    function tick(now) {
+      requestAnimationFrame(tick);
+      var t = now * 0.001;
+      for (var i = 0; i < items.length; i++) {
+        var it = items[i];
+        if (!it.visible) continue;
+        var ctx = it.ctx;
+        var sz = it.sz;
+        var half = sz * 0.5;
+        ctx.clearRect(0, 0, sz, sz);
+        ctx.fillStyle = '#ffffff';
+
+        var step = 2;
+        for (var y = 0; y < sz; y += step) {
+          var ny = (y / sz) * 2 - 1;
+          for (var x = 0; x < sz; x += step) {
+            var nx = (x / sz) * 2 - 1;
+            var r = Math.sqrt(nx * nx + ny * ny);
+            var a = Math.atan2(ny, nx);
+            var lum = 0;
+
+            if (it.mode === 'signal') {
+              // Animated gothic compass & waveform bars
+              if (Math.abs(r - 0.72) < 0.03 && Math.sin(a * 12 + t * 0.65 + it.phase) > -0.1) lum = 0.85;
+              if (Math.abs(r - 0.44) < 0.025 && Math.cos(a * 8 - t * 0.9) > 0.05) lum = 0.72;
+              if ((Math.abs(nx) < 0.022 || Math.abs(ny) < 0.022) && r < 0.88 && r > 0.14) lum = Math.max(lum, (1 - r) * 0.95);
+              var waveY = Math.sin(nx * 6.5 - t * 1.45 + it.phase) * 0.24;
+              if (Math.abs(ny - waveY) < 0.035 && r < 0.68) lum = Math.max(lum, 0.9);
+            } else {
+              // Orbiting celestial seal with rotating diamond ring
+              if (Math.abs(r - 0.68) < 0.028 && Math.sin(a * 16 - t * 0.55 + it.phase) > 0.0) lum = 0.82;
+              var rotA = a + t * 0.35;
+              var diamond = Math.abs(Math.cos(rotA) * r) + Math.abs(Math.sin(rotA) * r);
+              if (Math.abs(diamond - 0.52) < 0.032) lum = Math.max(lum, 0.88);
+              if (r < 0.16) lum = Math.max(lum, (1 - r / 0.16) * 0.95);
+              for (var k = 0; k < 2; k++) {
+                var oa = t * 0.7 + k * Math.PI;
+                var ox = Math.cos(oa) * 0.68;
+                var oy = Math.sin(oa) * 0.68;
+                if (Math.abs(nx - ox) + Math.abs(ny - oy) < 0.11) lum = 1.0;
+              }
+            }
+
+            if (lum > (BAYER8[(y >> 1) & 7][(x >> 1) & 7] + 0.5) / 64) {
+              ctx.fillRect(x, y, step, step);
+            }
+          }
+        }
+      }
+    }
+
+    requestAnimationFrame(tick);
+  }
+
   initMonochromeRain();
   initHeroDitherParticles();
   initShatterTexts();
   initInteractiveButtons();
   initSculptureOrnaments();
+  initCvSigils();
   initCursorDitherTrail();
   initPixelDissolveTransitions();
   initCopyMailButton();
